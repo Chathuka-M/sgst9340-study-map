@@ -363,4 +363,39 @@ function pack(){
 }
 $("bChem").addEventListener("change", () => { const c=CHEM[$("bChem").value]; $("bAh").value=c.ah; if($("bChem").value==="lab3"){ $("bNs").value=13; $("bNp").value=20; $("bI").value=22; } pack(); });
 wire(["bNs","bNp","bAh","bR","bI"], pack);
+
+/* ---------- Lecture 8: buck-boost and flyback (CCM) ---------- */
+mount("l8", `<div class="explorer">
+  <div class="ex-head"><strong>Buck-boost &amp; flyback explorer (CCM)</strong><span class="note">One duty cycle, two converters: the buck-boost (inverted output) and the flyback (isolated, scaled by the turns ratio).</span></div>
+  <div class="ex-grid">
+    ${slider("fD","Duty cycle D",0.4,0.05,0.85,0.01)}
+    ${field("fVi","Input V<sub>i</sub> (V)",170,'min="1" step="1"')}
+    ${field("fN","Turns ratio n = n<sub>p</sub>/n<sub>s</sub>",10,'min="0.1" step="0.5"')}
+    ${field("fVd","Diode drop V<sub>D</sub> (V)",0.7,'min="0" step="0.1"')}
+  </div>
+  <div class="ex-out ex-stats">
+    ${stat("fBB","Buck-boost output","Vo = −D/(1−D) × Vi")}
+    ${stat("fMode","Buck-boost mode","compared with Vi")}
+    ${stat("fFB","Flyback output","Vo = Vi·D / (n(1−D))")}
+    ${stat("fVds","Flyback switch stress","Vi + n(Vo+VD) + 35% Vi")}
+  </div>
+  <svg id="fPlot" class="ex-plot wide" viewBox="0 0 340 190" role="img" aria-label="Conversion ratio versus duty cycle"></svg>
+  <div class="legend"><span><i style="border-color:var(--c8)"></i>Buck-boost |Vo/Vi| = D/(1−D)</span><span>Flyback ratio = this curve ÷ n</span></div>
+  <p class="note ex-foot" id="fNote"></p>
+</div>`);
+function flyback(){
+  const D=num("fD"), Vi=num("fVi"), n=Math.max(0.01,num("fN")), Vd=num("fVd");
+  $("fDv").textContent=D.toFixed(2);
+  const M=D/(1-D), vbb=-M*Vi, vfb=Vi*M/n, vds=Vi + n*(vfb+Vd) + 0.35*Vi;
+  $("fBB").textContent=fmt(vbb,1)+" V"; $("fMode").textContent = D<0.495 ? "step-down" : D>0.505 ? "step-up" : "|Vo| = Vi";
+  $("fFB").textContent=fmt(vfb,1)+" V"; $("fVds").textContent=fmt(vds,0)+" V";
+  const pts=[]; for(let d=0.02; d<=0.851; d+=0.01) pts.push([d, d/(1-d)]);
+  plot($("fPlot"),{x0:0,x1:0.9,y0:0,y1:6,xt:[0,0.2,0.4,0.6,0.8],yt:[0,1,2,4,6],xl:"D",yl:"|Vo/Vi| (buck-boost)",
+    series:[{pts:[[0,1],[0.9,1]],color:"var(--muted)",w:1,dash:"3 3"},{pts,color:"var(--c8)",w:2.6}],
+    vlines:[D,0.5], dots:[{x:D,y:Math.min(M,6),color:"var(--c8)"}]});
+  $("fNote").innerHTML = `With n = ${fmt(n,1)}, the transformer divides the buck-boost ratio by n: ${fmt(Vi,0)} V × ${fmt(M,2)} ÷ ${fmt(n,1)} = ${fmt(vfb,1)} V. `
+    + `The switch must block the input plus the reflected output n(Vo + VD) = ${fmt(n*(vfb+Vd),0)} V, plus a leakage-inductance spike (taken as 35% of Vi). `
+    + `CCM ratio only: in DCM the output also depends on R, T and Lp.`;
+}
+wire(["fD","fVi","fN","fVd"], flyback);
 })();

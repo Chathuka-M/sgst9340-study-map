@@ -210,6 +210,44 @@ const L = [
   {t:"Li-ion vs lead-acid", c:[
     {t:"Li-ion: 85–95% efficiency, 90% DoD, 2,000–6,000 cycles"},
     {t:"Lead-acid: 60–80% efficiency, 50–60% DoD, lowest cost"}]}
+ ]},
+ {id:"l8", n:"Lecture 8", bands:[8], c:"--c8", title:"Power Supplies", src:"23 slides", tree:[
+  {t:"Categories", c:[
+    {t:"By conversion type: linear power supplies vs switching-mode power supplies (SMPS)"},
+    {t:"By isolation: non-isolated vs isolated"},
+    {t:"Used in process control, industrial systems, test and measurement, telecom, smart lighting"}]},
+  {t:"Specifications", c:[
+    {t:"Performance: nameplate (V, I, P, f), input and output nominal values and ranges, output regulation, communication (controls, prognostics)"},
+    {t:"Line regulation: largest steady-state output change for a specified change in input voltage"},
+    {t:"Load regulation: largest steady-state output change for a specified load step (e.g. 10% → 90%)"},
+    {t:"Environmental: form factor (open frame, enclosed, encapsulated), mounting (PCB, desktop, wall, DIN-rail, rack), display, cooling (fan, liquid), indoor/outdoor"},
+    {t:"Compliance: REACH (EU chemicals), RoHS (EU hazardous substances: lead, mercury, cadmium, Cr6+, PBB, PBDE), safety and functional standards"},
+    {t:"V–I characteristic: 5 operating modes; the load crossover is the boundary between constant voltage (CV) and constant current (CC)"},
+    {t:"PARD (periodic and random deviation): low- and high-frequency ripple plus random noise; also the transient response to 10% ↔ 90% load steps"}]},
+  {t:"Architecture example", c:[
+    {t:"AC → rectifier → isolated auxiliary supply (reinforced isolation, SELV outputs)"},
+    {t:"→ switching regulator for digital circuits, → LDO (linear) for very low-noise / sensitive circuits"}]},
+  {t:"Linear regulator", c:[
+    {t:"Pass transistor + Zener reference; step-down only; little or no output noise", f:["Vo = Vi − VCE","VZ,min = Vo,min + VBE,max","PT ≈ (Vi − Vo) × Io","η = Vo·Io / (Vi·Ii) ≈ 20–60%"]},
+    {t:"Example: 5 V → 3.3 V LDO with input and output capacitors and an LC filter between analog and digital rails"}]},
+  {t:"Switching regulators", c:[
+    {t:"70–95% efficient, higher power density and lower cost than linear; losses = switching + conduction", f:["fs = 1/T, T = ton + toff, D = ton/T","η = Vo·Io / (Vi·Ii) ≈ 70–95%"]},
+    {t:"Buck: Vo = D × Vi; boost: Vo = Vi / (1 − D) (same as Lecture 3)"},
+    {t:"Buck-boost: inverted output; D < 50% steps down, D = 50% gives |Vo| = Vi, D > 50% steps up", f:["Vo = −D/(1 − D) × Vi"]},
+    {t:"Real buck design (TPS62130, 12 V → 5 V, 8 W): input/output filters sized for max stress, inductor current below saturation, feedback divider, soft-start, enable, switching-frequency selection, power-up sequencing"}]},
+  {t:"Flyback (isolated)", c:[
+    {t:"Typical 10–150 W; a buck-boost with a coupled inductor (transformer)"},
+    {t:"Switch on: energy stored in the primary, nothing reaches the load. Switch off: winding polarity reverses and the secondary diode delivers the energy"},
+    {t:"Output ratio, with n = np / ns", f:["CCM: Vo/Vi = (1/n) × D/(1 − D)","DCM: Vo/Vi = (D/n) × √(η·R·T / (2·Lp))"]},
+    {t:"Switch voltage stress; leakage inductance causes an overshoot (e.g. 35% of Vin,max), limited by a clamp circuit", f:["VDS,max ≥ Vin,max + (Np/Ns)(Vo + VD) + VLkp"]},
+    {t:"DCM design: ton,max = 50% T; energy is transferred only in the off half-cycle", f:["Ip,pk = (Vi / Lp) × D·T = 2·Po / (η·Vi·D)","Lp = η·(Vi·ton)² / (2·T·Po)","Is,pk = (np/ns) × Ip,pk"]},
+    {t:"Vo is held constant by keeping Vi × ton constant; ton,max occurs at Vi,min"},
+    {t:"Valley switching: turn on at the lowest point of the drain-voltage ringing to cut switching loss"}]},
+  {t:"DCM vs CCM (flyback)", c:[
+    {t:"DCM: higher efficiency, smaller transformer, faster transient response, first-order system (easy stability)"},
+    {t:"DCM: higher peak and RMS currents, higher EMI (bigger capacitors and filters), worse cross-regulation"},
+    {t:"CCM: lower peak/RMS current and EMI, but harder to stabilise (right-half-plane zero); above 50% duty needs slope compensation"},
+    {t:"Same in both: MOSFET VDS,max and rectifier reverse voltage"}]}
  ]}
 ];
 
