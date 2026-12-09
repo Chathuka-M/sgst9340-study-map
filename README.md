@@ -1,11 +1,11 @@
 # SGST 9340 Study Map
 
-Interactive study notes for **SGST 9340 Energy Storage & Power Electronics** (BCIT), Lectures 1–11.
+Interactive study notes for **SGST 9340 Energy Storage & Power Electronics** (BCIT), Lectures 1–13.
 
 Open the site: see the GitHub Pages link in this repository's About section.
 
 ## What's inside
-- A searchable, collapsible mind map of Lectures 1–11, with key equations.
+- A searchable, collapsible mind map of Lectures 1–13, with key equations.
 - Interactive explorers:
   - **L2** loss and junction temperature
   - **L3** duty cycle vs switching frequency; buck/boost conversion ratio

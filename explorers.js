@@ -551,4 +551,122 @@ function harm(){
 }
 $("hSc").addEventListener("change", harm);
 wire(["hH3","hH5","hH7","hTh"], harm);
+
+/* ---------- Lecture 12: PV array I-V and P-V curves ---------- */
+mount("l12", `<div class="explorer">
+  <div class="ex-head"><strong>PV array I–V / P–V explorer</strong><span class="note">Single-diode model (with R<sub>s</sub>) fitted to the CS6X-305P module from the slides: Voc 44.8 V, Vmp ≈ 36.3 V, 305 W at STC.</span></div>
+  <div class="ex-grid">
+    ${slider("vG","Irradiance G (W/m²)",1000,100,1200,10)}
+    ${slider("vT","Cell temperature T<sub>c</sub> (°C)",25,-20,80,1)}
+    ${field("vNs","Modules in series",19,'min="1" max="30" step="1"')}
+    ${field("vNp","Parallel strings",4,'min="1" max="20" step="1"')}
+  </div>
+  <div class="ex-out ex-stats">
+    ${stat("vIsc","Short-circuit current","I<sub>sc</sub> ∝ G")}
+    ${stat("vVoc","Open-circuit voltage","falls with temperature")}
+    ${stat("vMpp","Maximum power point","dP/dV = 0")}
+    ${stat("vPmp","Array power at MPP","vs STC rating")}
+  </div>
+  <svg id="vPlot" class="ex-plot wide" viewBox="0 0 340 190" role="img" aria-label="PV array current and power versus voltage"></svg>
+  <div class="legend"><span><i style="border-color:var(--c12)"></i>current I (left axis)</span><span><i style="border-color:var(--fg)"></i>power P (right axis)</span></div>
+  <p class="note ex-foot" id="vNote"></p>
+</div>`);
+function pvMod(G,T){
+  const Rs=0.3, Vt=72*1.1*1.380649e-23*(T+273.15)/1.602e-19;
+  const Iph=8.87*G/1000*(1+0.00053*(T-25)), Voc=44.8*(1-0.0034*(T-25))+Vt*Math.log(G/1000);
+  const I0=Iph/(Math.exp(Voc/Vt)-1); const pts=[]; let I=Iph, best={v:0,i:0,p:0};
+  for(let k=0;k<=200;k++){ const V=Voc*k/200;
+    for(let j=0;j<25;j++){ const e=Math.exp((V+I*Rs)/Vt); I-=(Iph-I0*(e-1)-I)/(-I0*e*Rs/Vt-1); }
+    const i=Math.max(0,I); pts.push([V,i]); if(V*i>best.p) best={v:V,i,p:V*i}; }
+  return {Voc,Isc:pts[0][1],pts,best};
+}
+function pv(){
+  const G=num("vG"), T=num("vT"), Ns=Math.max(1,Math.round(num("vNs"))), Np=Math.max(1,Math.round(num("vNp")));
+  $("vGv").textContent=G.toFixed(0); $("vTv").textContent=T.toFixed(0)+" °C";
+  const m=pvMod(G,T), ref=pvMod(1000,25);
+  const iP=m.pts.map(([v,i])=>[v*Ns,i*Np]), pP=m.pts.map(([v,i])=>[v*Ns,v*i*Ns*Np/1000]);
+  const Vmp=m.best.v*Ns, Imp=m.best.i*Np, Pmp=m.best.p*Ns*Np/1000, Pref=ref.best.p*Ns*Np/1000;
+  $("vIsc").textContent=fmt(m.Isc*Np,1)+" A"; $("vVoc").textContent=fmt(m.Voc*Ns,0)+" V";
+  $("vMpp").textContent=`${fmt(Vmp,0)} V, ${fmt(Imp,1)} A`; $("vPmp").textContent=fmt(Pmp,2)+" kW";
+  const xmax=ref.Voc*Ns*1.16, imax=8.87*1.2*Np*1.08, pmax=Math.max(Pref*1.25,0.1);
+  const nice=v=>{const e=Math.pow(10,Math.floor(Math.log10(v)))/5; return Math.ceil(v/e)*e;};
+  const X=nice(xmax), Iy=nice(imax), Py=nice(pmax);
+  plot($("vPlot"),{x0:0,x1:X,y0:0,y1:Iy,xt:[0,X/4,X/2,3*X/4,X].map(v=>+v.toFixed(0)),yt:[0,Iy/2,Iy].map(v=>+v.toFixed(1)),xl:"V (V)",yl:"I (A)",
+    series:[{pts:iP,color:"var(--c12)",w:2.6}], vlines:[Vmp], dots:[{x:Vmp,y:Imp,color:"var(--c12)"}],
+    right2:{y0:0,y1:Py,yt:[0,+(Py/2).toFixed(2),+Py.toFixed(2)],label:"kW",series:[{pts:pP,color:"var(--fg)",w:2,dash:"5 3"}]}});
+  const dT=T-25;
+  $("vNote").innerHTML = `Array: ${Ns} × ${Np} = ${Ns*Np} modules, ${fmt(Pref,2)} kW at STC (1000 W/m², 25 °C). `
+    + `Current scales with irradiance (${fmt(G/10,0)}% of STC here); voltage changes only a little with G but drops about 0.34%/°C with heat`
+    + (Math.abs(dT)>=1 ? `, so at ${fmt(T,0)} °C Voc is ${dT>0?"down":"up"} ${fmt(Math.abs(dT)*0.34,1)}%` : "") + `. `
+    + `The MPPT stage keeps the array at the knee (dashed line); cold, bright days give the highest voltage, which sets the converter's maximum input rating.`;
+}
+wire(["vG","vT","vNs","vNp"], pv);
+
+/* ---------- Lecture 13: EV charging time and DC-link sizing ---------- */
+mount("l13", `<div class="explorer">
+  <div class="ex-head"><strong>EV charging explorer</strong><span class="note">Pick a charging level from the slides' table and see the power and time to charge. DC fast charging tapers above about 80% SOC.</span></div>
+  <div class="ex-grid">
+    <label class="fld" for="eLvl"><span class="lab"><span>Charging method</span></span><select id="eLvl">
+      <option value="1.44">AC Level 1: 120 V × 12 A</option><option value="1.92">AC Level 1: 120 V × 16 A</option>
+      <option value="7.68" selected>AC Level 2: 240 V × 32 A</option><option value="11.52">AC Level 2: 240 V × 48 A</option><option value="19.2">AC Level 2: 240 V × 80 A</option>
+      <option value="50">DC fast: 50 kW</option><option value="150">DC fast: 150 kW</option><option value="350">DC fast: 350 kW</option></select></label>
+    ${field("eKwh","Battery capacity (kWh)",75,'min="5" max="200" step="1"')}
+    ${slider("eS0","Start SOC (%)",20,0,95,1)}
+    ${slider("eS1","Target SOC (%)",80,5,100,1)}
+  </div>
+  <div class="ex-out ex-stats">
+    ${stat("eP","Charging power","P = V × I")}
+    ${stat("eE","Energy added","(SOC₁ − SOC₀) × kWh")}
+    ${stat("eT","Time to target","includes ~90% efficiency")}
+    ${stat("eKm","Range added","at ~18 kWh/100 km")}
+  </div>
+  <svg id="ePlot" class="ex-plot wide" viewBox="0 0 340 190" role="img" aria-label="State of charge versus time"></svg>
+  <p class="note ex-foot" id="eNote"></p>
+</div>
+<div class="explorer">
+  <div class="ex-head"><strong>DC-link sizing: SVM vs SPWM</strong><span class="note">Minimum DC bus for a three-phase grid inverter, as on the PV + battery example slide.</span></div>
+  <div class="ex-grid">
+    ${field("dVln","Nominal phase voltage V<sub>LN</sub> (Vrms)",230,'min="50" max="400" step="1"')}
+    ${slider("dTol","High-line tolerance (%)",10,0,20,1)}
+    ${field("dPv","PV string V<sub>mp</sub> (V)",500,'min="0" max="1500" step="10"')}
+  </div>
+  <div class="ex-out ex-stats">
+    ${stat("dVll","Max line-to-line voltage","√3 × V<sub>LN</sub> × (1 + tol)")}
+    ${stat("dSvm","SVM minimum DC bus","√3·√2·V<sub>LN,max</sub>")}
+    ${stat("dSp","SPWM minimum DC bus","2·√2·V<sub>LN,max</sub>")}
+    ${stat("dBst","PV boost needed?","V<sub>pv</sub> ≤ V<sub>dc-link</sub>")}
+  </div>
+  <p class="note ex-foot" id="dNote"></p>
+</div>`);
+function ev(){
+  const P=parseFloat($("eLvl").value), E=num("eKwh"); let s0=num("eS0"), s1=num("eS1");
+  if(s1<=s0) s1=Math.min(100,s0+1);
+  $("eS0v").textContent=s0+"%"; $("eS1v").textContent=s1+"%";
+  const dc=P>=50, eta=0.9; const pts=[]; let soc=s0, t=0; const dt=1/120; // hours
+  pts.push([0,soc]);
+  while(soc<s1 && t<200){ const pw = dc && soc>80 ? P*Math.max(0.12,(100-soc)/20) : P; soc+=pw*eta*dt/E*100; t+=dt; pts.push([t,Math.min(soc,s1)]); }
+  const eAdd=(s1-s0)/100*E;
+  $("eP").textContent=fmt(P,P<10?2:0)+" kW"; $("eE").textContent=fmt(eAdd,1)+" kWh";
+  $("eT").textContent = t<1 ? fmt(t*60,0)+" min" : fmt(t,1)+" h"; $("eKm").textContent=fmt(eAdd/0.18,0)+" km";
+  const u = t<1 ? 60 : 1, tm=t*u, tmax = Math.max(1, Math.ceil(tm*1.1/ (u===60?10:1))*(u===60?10:1));
+  const sp=pts.map(([x,y])=>[x*u,y]);
+  plot($("ePlot"),{x0:0,x1:tmax,y0:0,y1:100,xt:[0,tmax/4,tmax/2,3*tmax/4,tmax].map(v=>+v.toFixed(u===60?0:1)),yt:[0,20,40,60,80,100],xl:u===60?"t (min)":"t (h)",yl:"SOC (%)",
+    series:[{pts:[[0,80],[tmax,80]],color:"var(--muted)",w:1,dash:"3 3"},{pts:sp,color:"var(--c13)",w:2.6}]});
+  $("eNote").innerHTML = dc
+    ? `DC fast charging (Level 3) bypasses the car's on-board charger: an off-board PFC + isolated DC-DC stage feeds the battery directly. Above about 80% SOC the battery limits the current, so the last part is slow (shown as a taper; real curves depend on the car).`
+    : `AC charging goes through the car's on-board charger (Level 1 < 3 kW, Level 2 up to 19.2 kW in North America). The control-pilot PWM duty cycle tells the car how much current the station can supply.`;
+}
+$("eLvl").addEventListener("change", ev);
+wire(["eKwh","eS0","eS1"], ev);
+function dclink(){
+  const Vln=num("dVln"), tol=num("dTol")/100, Vpv=num("dPv");
+  $("dTolv").textContent=(tol*100).toFixed(0)+"%";
+  const VlnMax=Vln*(1+tol), Vll=Math.sqrt(3)*VlnMax, svm=Math.sqrt(3)*Math.SQRT2*VlnMax, spwm=2*Math.SQRT2*VlnMax;
+  $("dVll").textContent=fmt(Vll,0)+" Vrms"; $("dSvm").textContent=fmt(svm,0)+" V"; $("dSp").textContent=fmt(spwm,0)+" V";
+  $("dBst").textContent = Vpv<svm ? `yes, ×${fmt(svm/Math.max(Vpv,1),2)} (SVM)` : "no, Vpv ≥ bus";
+  $("dNote").innerHTML = `SVM (or third-harmonic injection) needs only the peak line-to-line voltage √2·V<sub>LL</sub> = ${fmt(svm,0)} V on the bus; `
+    + `SPWM needs twice the phase peak, ${fmt(spwm,0)} V, which is ${fmt((spwm/svm-1)*100,1)}% higher (2/√3 = 1.155, the same 1.15 factor as Lecture 9). `
+    + `With 230 V and +10% this gives the slide's ≈620 V and ≈713 V. The PV and battery boost converters must lift their voltages up to the DC link.`;
+}
+wire(["dVln","dTol","dPv"], dclink);
 })();

@@ -354,6 +354,84 @@ const L = [
     {t:"Those pulses are rich in harmonics, some almost as large as the fundamental; crest factor > 2; extra line losses; DC output poorly regulated"},
     {t:"Active PFC: a high-frequency converter shapes the input current to be sinusoidal and in phase with the voltage; DC output well regulated over a wide input range", f:["PF > 0.99,  THD < 5%"]},
     {t:"Example: 3 kW AC-DC converter key waveforms"}]}
+ ]},
+ {id:"l12", n:"Lecture 12", bands:[12], c:"--c12", title:"Solar Power Converters", src:"32 slides", tree:[
+  {t:"PV system cost (NREL)", c:[
+    {t:"Residential PV (< 15 kW) total capital cost in US$/W: minimum sustainable price (MSP) vs modelled market price (MMP)"},
+    {t:"Cost per watt falls from residential to commercial to utility scale; with inflation, prices may no longer keep dropping"}]},
+  {t:"Photovoltaic effect", c:[
+    {t:"Photons absorbed in a p-n junction excite carriers to a higher energy state; this creates an EMF and converts part of the light to electricity"},
+    {t:"Photons have no charge and zero rest mass, and show wave-particle duality; sunlight takes about 8 min 20 s to reach Earth"}]},
+  {t:"Cell models", c:[
+    {t:"(a) Ideal single-diode: current source Iph in parallel with a diode", f:["I = Iph − ID1·(e^(V/Vt1) − 1)","Vt1 = kT/q (junction thermal voltage)"]},
+    {t:"(b) Adds series resistance Rs", f:["I = Iph − ID1·(e^((V + I·Rs)/Vt1) − 1)"]},
+    {t:"(c) Adds shunt (parallel) resistance Rp", f:["I = Iph − ID1·(e^((V + I·Rs)/Vt1) − 1) − (V + I·Rs)/Rp"]},
+    {t:"(d) Double-diode, seven-parameter model: second diode for recombination in the space-charge region and at the surface", f:["I = Iph − ID1·(e^((V+IRs)/Vt1) − 1) − ID2·(e^((V+IRs)/Vt2) − 1) − (V+IRs)/Rp"]},
+    {t:"Iph = photo-generated current; ID = reverse (dark) saturation current, the leakage of carriers across the junction in reverse bias"}]},
+  {t:"I–V and P–V characteristics", c:[
+    {t:"Key points: short circuit (Isc at V = 0), open circuit (Voc at I = 0), maximum power point (Vmp, Imp) where dP/dV = 0"},
+    {t:"Photocurrent follows irradiance and temperature", f:["Iph = Iph,ref·(G / Gref)·[1 + βI·(Tc − Tref)]","STC: G = 1000 W/m², Tref = 25 °C, air mass 1.5"]},
+    {t:"Higher irradiance raises the current (Isc ∝ G); Voc changes only slightly (logarithmically)"},
+    {t:"Higher temperature lowers the voltage and so the power: Canadian Solar CS6X-305P, Voc = 44.8 V, Vmp = 36.3 V, β = −0.34 %/°C"},
+    {t:"Example array: 19 modules in series × 4 parallel strings; curves from −20 to 80 °C and 400 to 1000 W/m²"},
+    {t:"Degradation: typical warranty curve loses about 20% over 25 years (80% of rated power)"},
+    {t:"NREL charts of PV technologies and their efficiencies"}]},
+  {t:"Inverter architectures", c:[
+    {t:"String inverters: residential 1- or 3-phase, ~400 Vdc, 5–15 kW; commercial 3-phase, 800–1000 Vdc, 15–30 kW blocks; utility 3-phase, 800–1500 Vdc, > 200 kW blocks"},
+    {t:"String: lowest $/W, but MPPT only per string (one shaded or failed panel pulls down the string), needs extra MLPE for rapid shutdown, warranty 5–15 years"},
+    {t:"Micro-inverters: one per panel (~350 W, up to 500 W; ~2 kW for 6 panels), 120/240 Vac; per-panel MPPT, modular, meets rapid shutdown, one failure doesn't affect others; warranty 20–25 years"},
+    {t:"Micro-inverter stages: flyback is popular for low cost but limited to < 350 W per phase; higher-efficiency, high-frequency (GaN) designs scale to multi-panel units"},
+    {t:"DC optimisers + string inverter: 400/800 W per optimiser, outputs in series, meets rapid shutdown, optimiser need not meet grid standards; less scalable (fixed inverter size); warranty 20–25 years"},
+    {t:"Commercial and utility installs: three-phase three-level NPC inverter"}]},
+  {t:"Code requirements (NEC 2017)", c:[
+    {t:"690.12 Rapid Shutdown (and UL 3741): protects firefighters on rooftops. Array boundary = 1 ft (305 mm) around the array"},
+    {t:"Within 30 s of initiation: ≤ 30 V outside the array boundary, ≤ 80 V inside", f:["outside: V ≤ 30 V,  inside: V ≤ 80 V  (within 30 s)"]},
+    {t:"Example (Tigo): the RSS transmitter sends a power-line 'keep-alive' signal; removing it opens the module-level switches"},
+    {t:"UL 3741: an inverter installed within the 1 ft boundary avoids module-level shutdown devices"},
+    {t:"690.11 Arc-fault protection: PV systems at ≥ 80 Vdc need a listed PV arc-fault interrupter to detect series, parallel and ground arcs"},
+    {t:"Exception: systems not on buildings with buried, metallic-raceway or metal-tray DC circuits"},
+    {t:"Detection: arcing shows up as an AC component; sensed with a current transformer (not a shunt, for safety), 10–200 kHz, band-pass 30–100 kHz, typically within 75 ms; adaptive algorithm to avoid false trips"}]}
+ ]},
+ {id:"l13", n:"Lecture 13", bands:[13], c:"--c13", title:"UPS, EV Charging & Grid-interactive Systems", src:"42 slides", tree:[
+  {t:"Grid-connected systems", c:[
+    {t:"Balance-of-system: power conditioning, safety equipment, meters and instrumentation to meet the utility's interconnection rules"},
+    {t:"Examples: UPS, solar and wind grid-tied systems, EV fast chargers"}]},
+  {t:"Standby (offline) UPS", c:[
+    {t:"Battery bank, AC-DC charger, DC-AC inverter and a transfer (static) switch"},
+    {t:"Normal mode: load fed straight from the AC line with no conditioning, battery charged"},
+    {t:"Outage: battery back-up mode, the inverter is grid-forming and feeds the loads"},
+    {t:"Transfers: grid → inverter about 6 ms after an outage; inverter → grid after the returning grid is qualified"}]},
+  {t:"On-line (double-conversion) UPS", c:[
+    {t:"Modes: normal (power always passes through rectifier and inverter), battery back-up, bypass (switch normally off)"},
+    {t:"Transfer to and from the line takes about a quarter cycle (T/4), seamless for critical loads"},
+    {t:"Wide input-voltage tolerance, precise output voltage and frequency, can act as a frequency converter (50/60 Hz either way)"},
+    {t:"Battery sized for full load over the back-up time; higher cost and lower efficiency because of the double conversion"}]},
+  {t:"Rotary UPS and flywheels", c:[
+    {t:"Motor drives a generator; a flywheel adds stored kinetic energy for short ride-through (e.g. 2 s)"},
+    {t:"Flywheel energy storage: a rotating mass acts as a mechanical battery", f:["Ek = ½·I·ω²","I = ∫ r² dm,  solid cylinder: I = ½·m·r²"]},
+    {t:"Energy rises with the square of speed and with inertia; drawbacks: maintenance, size and weight, safety at high speed"}]},
+  {t:"AC grid systems", c:[
+    {t:"Residential examples: 120 Vac (60/50 Hz), 240 Vac, 230 Vac 50 Hz, 120/240 Vac 60 Hz split phase"},
+    {t:"Products must be designed to work on several grid types"}]},
+  {t:"EV charging levels", c:[
+    {t:"AC Level 1: 120 Vac, 12/16 A, 15/20 A breaker, 1.44/1.92 kW (slow, portable charger)"},
+    {t:"AC Level 2: 230/240 Vac, 24–80 A, 30–100 A breaker, 5–19.2 kW (SAE J1772 single phase; SAE J3068 three phase 208/480/600 Vac)"},
+    {t:"DC Level 3 (fast): 208–600 Vac input, 63–500 Adc, 120–350 kW"},
+    {t:"Charging power", f:["P = V·I,  e.g. 240 V × 32 A = 7.68 kW","t ≈ E_needed / (P·η)"]}]},
+  {t:"Charging interface (J1772 / CCS)", c:[
+    {t:"5 pins: L1, N, PE (power), PP proximity pilot (plug detection and cable type), CP control pilot"},
+    {t:"Control pilot: ±12 V, 1 kHz square wave; its duty cycle advertises the available current; the EV changes its amplitude to request charging (PWM communication)"},
+    {t:"Challenges: charging infrastructure and grid capacity"}]},
+  {t:"EV chargers", c:[
+    {t:"Off-board DC (public, Level 3, > 50 kW): AC-DC PFC stage, then an isolated DC-DC converter; can include back-up storage; unidirectional or bidirectional"},
+    {t:"On-board (residential, 3.7–22 kW): Level 1 < 3 kW, Level 2 3–22 kW; bidirectional power flow with a CLLC resonant stage"}]},
+  {t:"Grid-interactive power systems", c:[
+    {t:"120/240 V split-phase grid: needs a topology that can serve both 120 V legs; a line-frequency transformer adds weight and size"},
+    {t:"Single-phase full-bridge inverter; transformerless (non-isolated) PV + battery system on a shared DC link", proj:true},
+    {t:"DC-link sizing for a 230/400 V three-phase grid with +10% tolerance (VLL,max = 440 V)", f:["SVM: Vdc ≥ √3·√2·VLN,max ≈ 620 V","SPWM: Vdc ≥ 2·√2·VLN,max ≈ 713 V","PV and battery boost converters: Vpv, Vbatt ≤ Vdc-link"]},
+    {t:"Voltage-controlled VSI with phase-displacement control: one bridge can make split-phase (φb = π) or three-phase (φb = 2π/3) outputs; grid-forming NPC converter"},
+    {t:"Data centres: 480 Vac → 800 Vdc power supply unit → 48 V → 12/6 V → 0.3–2 V for GPUs, cores and DRAM; liquid (two-phase) cooling"},
+    {t:"Components: current-sense transformers, common-mode chokes, power transformers (DAB, LLC, CLLC), DC-link capacitors, Y-caps; e.g. 600 kW traction inverter"}]}
  ]}
 ];
 
