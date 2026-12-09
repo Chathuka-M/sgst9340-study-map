@@ -39,7 +39,7 @@ const L = [
     {t:"Battery converter (DC-AC): grid-forming, behaves as an AC voltage source (V/f control)"},
     {t:"PV inverter (DC-AC): grid-feeding, behaves as an AC current source"},
     {t:"PV / storage converter (DC-DC): constant voltage or constant current"},
-    {t:"Your system's battery inverter is the grid-forming case", proj:true}]},
+    {t:"In a PV + battery system, the battery inverter is the grid-forming case", proj:true}]},
   {t:"Device types", c:[
     {t:"Diode, MOSFET, BJT, IGBT, SiC MOSFET, GaN HEMT"},
     {t:"Operating quadrants: single, two and four quadrant"},
@@ -97,7 +97,7 @@ const L = [
     {t:"Inductor and output ripple sizing", f:["ΔiL = Vg·D·Ts / (2L)  →  L = Vg·D·Ts / (2ΔiL)","Δv  = V·D·Ts / (2RC)  →  C = V·D·Ts / (2RΔv)"]},
     {t:"In the off-state the output is not decoupled from the input"},
     {t:"Uses: switching regulators, battery chargers, consumer electronics; synchronous version is more efficient"},
-    {t:"Your PV MPPT stage is a DC-DC converter of this family", proj:true}]},
+    {t:"A PV MPPT stage is a DC-DC converter of this family", proj:true}]},
   {t:"Synchronous and combined topologies", c:[
     {t:"Replace the diode with a switch → lower losses and bidirectional power flow", g:[["sync-buck-boost","Buck and boost become synchronous by replacing D with a second switch (L3 slide 21)"]]},
     {t:"A synchronous buck run in reverse is a boost"},
@@ -128,7 +128,7 @@ const L = [
   {t:"Split-phase (120/240 V, 3-wire)", c:[
     {t:"Full-bridge + neutral leg: the third leg compensates unbalanced active and reactive phase currents", g:[["split-phase","Split-phase inverter: neutral leg plus phase a and b legs (L4 slide 25)"]]},
     {t:"3L-TNPC + neutral leg"},
-    {t:"Your site's 120/240 Vac grid is this split-phase system", proj:true}]}
+    {t:"North American residential 120/240 Vac service is this split-phase system", proj:true}]}
  ]},
  {id:"l56", n:"Lectures 5–6", bands:[5,6], c:"--c5", title:"Resonant Converters (LLC)", src:"Part 1 & Part 2", tree:[
   {t:"Why resonant", c:[
@@ -189,7 +189,7 @@ const L = [
     {t:"Ni-Cd 60 Wh/kg, Ni-MH 120 Wh/kg: 1.2 V/cell, memory effect"},
     {t:"LTO: 100 Wh/kg, 2.4 V; very safe, 80% capacity at −30 °C; expensive"},
     {t:"LFP: 150 Wh/kg, 3.4 V; safest Li-ion (runaway 270 °C), very flat voltage curve"},
-    {t:"Your bank is LFP: the flat curve makes bus voltage a weak SOC signal", proj:true},
+    {t:"For an LFP bank the flat curve makes bus voltage a weak SOC signal, so the BMS counts charge", proj:true},
     {t:"LMO 150 Wh/kg (3.8 V), LCO 240 (3.6 V), NMC 240 (3.7 V), NCA 270 (3.6 V), Li-Po 250 (3.7 V)"},
     {t:"Trade-off: more Wh/kg usually means a lower thermal-runaway temperature (NCA, LCO 150 °C)"}]},
   {t:"Other electrochemical devices", c:[
@@ -384,7 +384,7 @@ function renderNode(n, depth){
   const id = "n" + (uid++);
   const kids = n.c && n.c.length;
   const eqs = (n.f||[]).map(e => `<code class="eq">${esc(e)}</code>`).join("");
-  const tag = n.proj ? `<span class="proj">project</span>` : "";
+  const tag = n.proj ? `<span class="proj">9340 course project</span>` : "";
   const figs = (window.NO_FIGS ? [] : (n.g||[])).map(([src,cap]) => `<figure class="fig"><button type="button" class="fig-btn" data-src="img/${src}.png" data-cap="${esc(cap)}" aria-label="Enlarge: ${esc(cap)}"><img src="img/${src}.png" alt="${esc(cap)}" loading="lazy"></button><figcaption>${esc(cap)}</figcaption></figure>`).join("");
   return `<li class="lvl${depth}" data-text="${esc((n.t+" "+(n.f||[]).join(" ")+" "+(n.g||[]).map(x=>x[1]).join(" ")).toLowerCase())}">
     <div class="node">${kids ? `<button class="tog" type="button" aria-expanded="true" aria-controls="${id}" aria-label="Fold or unfold">−</button>` : ""}
