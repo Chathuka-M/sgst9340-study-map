@@ -248,6 +248,112 @@ const L = [
     {t:"DCM: higher peak and RMS currents, higher EMI (bigger capacitors and filters), worse cross-regulation"},
     {t:"CCM: lower peak/RMS current and EMI, but harder to stabilise (right-half-plane zero); above 50% duty needs slope compensation"},
     {t:"Same in both: MOSFET VDS,max and rectifier reverse voltage"}]}
+ ]},
+ {id:"l9", n:"Lecture 9", bands:[9], c:"--c9", title:"Modulation Strategies", src:"28 slides", tree:[
+  {t:"Introduction", c:[
+    {t:"Modulation = switching the devices of a converter from one state to another; judged by switching frequency, distortion, losses, harmonics and speed of response"},
+    {t:"Pulse-width modulation (PWM): switching frequency fixed, on/off time varies"},
+    {t:"Frequency modulation (FM): switching frequency varies, on/off time fixed"}]},
+  {t:"Sinusoidal PWM (SPWM)", c:[
+    {t:"Triangular carrier Vtri at fs compared with the sinusoidal control wave Vctrl at the line frequency fm", f:["ma = V̂ctrl / V̂tri  (sets the fundamental Vo1)","mf = fs / fm  (e.g. 100 kHz / 60 Hz)"]},
+    {t:"Bipolar: Vab = Va − Vb switches between +Vdc and −Vdc; the filter inductor sees switching at fs"},
+    {t:"Unipolar: Vab switches 0 ↔ +Vdc in the positive half-cycle, 0 ↔ −Vdc in the negative; the inductor sees 2 × fs, so a smaller L for the same ripple"},
+    {t:"Linear modulation: ma < 1. Overmodulation: ma > 1 (not desired)"},
+    {t:"Overmodulation: fewer pulses in the line-to-line voltage, low-order harmonics (5th, 11th), output tends to a square wave; non-linear, so seldom used"}]},
+  {t:"Frequency modulation (LLC)", c:[
+    {t:"A frequency control loop compares the output voltage with a reference and adjusts fs to hold the output voltage/current constant"},
+    {t:"The PWM module generates complementary 50% duty-cycle pulses for the high- and low-side switches (with dead time)"}]},
+  {t:"Three-phase inverter modulation", c:[
+    {t:"2-level 3-phase inverter: DC EMI filter, 3 legs, LC filter, relays, grid; PE/RCD protection"},
+    {t:"SPWM (sinusoidal), THI-PWM (third-harmonic injection), SV-PWM (space vector)"},
+    {t:"Sequences: h = 1, 7, 13 (3n+1) positive; h = 2, 5, 11 (3n+2) negative; h = 3, 6, 9 (3n, triplen) zero sequence (do not rotate)"},
+    {t:"DC bus needed to avoid overmodulation", f:["SPWM: Vdc,min = 2·V̂LN","3H-ZS-PWM: Vdc,min = √3·V̂LN","m = 2√2·VLN,rms / Vd,  m ∈ [0, mmax]","mmax = 1 (SPWM),  2/√3 ≈ 1.15 (3H-ZS-PWM)"]},
+    {t:"Adding a third-harmonic zero-sequence signal lowers the peak of each phase reference, so m can rise to 1.15 while staying linear. Valid only in three-phase systems (triplens cancel line-to-line)"}]},
+  {t:"Reference frames", c:[
+    {t:"Clarke (stationary αβ): three-phase abc → two-phase αβ, orthogonal, time-variant", f:["vα = V·cos(ωt)","vβ = V·sin(ωt)"]},
+    {t:"Park (rotating dq): αβ → two-phase dq rotating with the vector, time-invariant (DC components)"},
+    {t:"In dq, linear (PI) controllers give zero steady-state error; active power controlled on the d-axis, reactive on the q-axis; a PLL tracks the grid angle θ"}]},
+  {t:"Space vector modulation (SVM)", c:[
+    {t:"Each leg is at 0 or Vdc, so there are 8 switching states: 6 active vectors (V100, V110, V010, V011, V001, V101) forming a hexagon, and 2 zero vectors (V000, V111)"},
+    {t:"The reference Vαβ is built from the two nearest active vectors plus a zero vector, so its average over the period equals the desired value", f:["δ1 = |V1| / |V100|,  δ2 = |V2| / |V110|","δ1 + δ2 + δ3 = 1","Vo = δ1·V100 + δ2·V110 + δ3·V111 = V1 + V2 = Vαβ"]},
+    {t:"Per modulation period the microcontroller: finds the sector (two nearest vectors), the amplitudes V1 and V2, then δ1, δ2, δ3"},
+    {t:"Carrier-based equivalent: phase-disposition (PD) carriers"}]},
+  {t:"Multilevel converters", c:[
+    {t:"3-level NPC / ANPC: switching node at +Vdc/2, 0, −Vdc/2"},
+    {t:"All devices and the split capacitors C1, C2 are rated for Vdc/2; lower dv/dt and filter size"}]}
+ ]},
+ {id:"l10", n:"Lecture 10", bands:[10], c:"--c10", title:"Controls in Power Electronics", src:"27 slides", tree:[
+  {t:"Goals of control", c:[
+    {t:"Remove the difference between set-point and output; fast response (high bandwidth); adapt to parameter changes; ride through disturbances; stabilise unstable systems"},
+    {t:"Anti-aliasing filter before the sampler limits the signal bandwidth"},
+    {t:"ADC converts the analog signal to binary", f:["12-bit ADC: 2¹² − 1 = 4095 levels"]}]},
+  {t:"Transfer functions", c:[
+    {t:"H(s) = Y(s) / X(s); s = σ + jω is the Laplace variable"},
+    {t:"Written with zeros (numerator roots) and poles (denominator roots)", f:["H(s) = K·(s − z1)…(s − zm) / ((s − p1)…(s − pn))"]},
+    {t:"Energy-storing parts (L, C) cause delay (inertia) when the state must change"},
+    {t:"First-order system: one pole, one energy-storing element", f:["τ = RC  or  τ = L/R"]}]},
+  {t:"PID actions", c:[
+    {t:"P: output proportional to the error. Faster response but more overshoot; large kp can destabilise; reduces but never removes steady-state error", f:["y(t) = kp·e(t),  C(s) = kp","ess (step) = 1 / (1 + kp·G(0))"]},
+    {t:"I: integrates a persistent error, driving it to zero. Drawback: sluggish/oscillatory, since the integrator must 'unwind' when the error changes sign", f:["y(t) = ki·∫e dt,  C(s) = ki / s"]},
+    {t:"D: reacts to the slope of the error, 'anticipating' it; adds damping and cuts overshoot; no effect on steady-state error", f:["y(t) = kd·de/dt,  C(s) = kd·s"]},
+    {t:"PI: one pole at the origin and one selectable zero", f:["Hpi(s) = kp + ki/s = (s·kp + ki) / s"]}]},
+  {t:"Digital (discrete) control", c:[
+    {t:"The z-transform turns a sampled sequence (interval T) into a complex-frequency model"},
+    {t:"s → z by the bilinear (Tustin) transform", f:["s = (2/T)·(1 − z⁻¹) / (1 + z⁻¹)"]},
+    {t:"Gives a difference equation the microcontroller runs each sample", f:["y(k) = b0·x(k) + b1·x(k−1) + … − a1·y(k−1) − a2·y(k−2) − …"]}]},
+  {t:"Step response and stability", c:[
+    {t:"Underdamped oscillates before settling; overdamped is slow with no overshoot; critically damped is the fastest without overshoot"},
+    {t:"Rise time: time to first reach the reference. Settling time: time to settle at the set-point"},
+    {t:"Crossover fc: loop gain = 1 (0 dB), the loop bandwidth"},
+    {t:"Gain margin: inverse of the open-loop gain (dB) where the phase is −180°. Phase margin: 180° minus the phase lag at fc"},
+    {t:"Stable if the phase lag at fc is under 180°; aim for about 45° phase margin for good damping"},
+    {t:"Flyback example: fc ≈ 760 Hz, GM = −33 dB, PM ≈ 30° (needs raising to 40–45°)"},
+    {t:"Measured with a network analyser / frequency-response analyser and an AC sweep source injected in the loop"}]},
+  {t:"Converter control structures", c:[
+    {t:"Voltage loop alone, or cascaded outer voltage and inner current loops"},
+    {t:"Buck (PV → battery) example: CV, CC and MPPT loops; the minimum selector picks the active one", proj:true},
+    {t:"Inner loops are faster than outer loops", f:["BW(Gpv) < BW(GdcI) < BW(GdcV) < BW(Gvi) < BW(GiL)"]},
+    {t:"Out of spec (Vin < Vout for a buck): Vctrl exceeds Vtri and the output is no longer regulated"}]},
+  {t:"Motor control: V/f", c:[
+    {t:"Speed of an induction motor is set by the frequency of the applied voltage; V is scaled with f to keep the flux constant", f:["Φ ∝ V / f,  ns = 120·f / p"]},
+    {t:"Too much flux saturates the motor: more magnetising current, distorted line current and voltage, more core and stator copper loss, high-pitch noise"},
+    {t:"Above rated frequency V is capped (field weakening): V/f falls, so maximum torque falls with speed"},
+    {t:"Typical implementation: look-up table with carrier-based PWM"}]}
+ ]},
+ {id:"l11", n:"Lecture 11", bands:[11], c:"--c11", title:"Power Quality", src:"30 slides", tree:[
+  {t:"Standards", c:[
+    {t:"IEC/IEEE 519 harmonic limits; IEEE 1547 for distributed energy resources; IEEE 1159 PQ monitoring (1159.3 data exchange)"},
+    {t:"IEEE P1531 harmonic filters, P1564 sag indices, 1346 equipment compatibility, C84.1 voltage ratings, 446 (Orange Book) standby power, 1409 power-electronic PQ devices"}]},
+  {t:"EMI and EMC", c:[
+    {t:"EMI: unwanted disturbance, conducted or radiated, coupled capacitively, inductively or by radiation"},
+    {t:"EMC standards: IEC 61000, CISPR (9 kHz – 400 GHz), ISO (automotive), FCC Part 15 (North America)"},
+    {t:"CISPR 11: Class A industrial, Class B residential/public. Group 1 does not intentionally make RF; Group 2 does (Wi-Fi, microwave ovens, wireless chargers)"}]},
+  {t:"Power quality parameters", c:[
+    {t:"Voltage (sags, swells, unbalance), frequency, continuity, harmonics, flicker, transient overvoltages"}]},
+  {t:"Fourier, RMS and THD", c:[
+    {t:"Any periodic wave = fundamental + harmonics", f:["x(t) = Σ Xn·cos(nωt + θn)"]},
+    {t:"True RMS includes every component and is independent of the phase angles", f:["Xrms = √(Σ Xn,rms²)"]},
+    {t:"Square wave 0 to Vpk, duty D", f:["Vavg = D·Vpk","Vrms = Vpk·√D"]},
+    {t:"Bipolar square wave ±Vpk", f:["Vavg = Vpk·(2D − 1)","Vrms = Vpk"]},
+    {t:"THD: RMS of the harmonics (not the fundamental) over the RMS fundamental; usually up to h = 50 (3 kHz at 60 Hz)", f:["THD = √(Σn≥2 Xn,rms²) / X1,rms"]},
+    {t:"TDD (current only, used by IEEE 519): divide by the maximum demand load current (15-min average) instead of I1", f:["TDD = √(Σn≥2 In,rms²) / IL,max"]},
+    {t:"Harmonics come from non-linear loads and fast dv/dt, di/dt switching in power electronics"}]},
+  {t:"Power factor", c:[
+    {t:"PF = active power / apparent power, with P from the instantaneous v·i", f:["P = (1/T)∫ vs(t)·is(t) dt,  S = Vrms·Irms","PF = P / S"]},
+    {t:"Displacement and distortion parts", f:["PFdisp = cos θ1","PFdist = I1,rms / Irms = 1 / √(1 + THD²)","PF = cos θ1 / √(1 + THD²)"]},
+    {t:"P–Q plane: S² = P² + Q²; inverter capability often limited to PF between 0.8 lagging and 0.8 leading"}]},
+  {t:"IEEE 519 current limits", c:[
+    {t:"Bigger loads cause more voltage distortion, so they get tighter current limits; load size via short-circuit ratio Isc/IL"},
+    {t:"Isc/IL < 20 (weak grid): h < 11 4.0%, 11–17 2.0%, 17–23 1.5%, 23–35 0.6%, 35–50 0.3%; TDD 5%"},
+    {t:"Isc/IL 20–50: 7.0 / 3.5 / 2.5 / 1.0 / 0.5%; TDD 8%"},
+    {t:"Isc/IL 50–100: 10 / 4.5 / 4.0 / 1.5 / 0.7%; TDD 12%"},
+    {t:"Isc/IL 100–1000: 12 / 5.5 / 5.0 / 2.0 / 1.0%; TDD 15%"},
+    {t:"Isc/IL > 1000 (stiff grid): 15 / 7.0 / 6.0 / 2.5 / 1.4%; TDD 20%"}]},
+  {t:"Rectifiers and PFC", c:[
+    {t:"Diode bridge + capacitor acts as a peak detector: current flows only in short pulses near the voltage peak"},
+    {t:"Those pulses are rich in harmonics, some almost as large as the fundamental; crest factor > 2; extra line losses; DC output poorly regulated"},
+    {t:"Active PFC: a high-frequency converter shapes the input current to be sinusoidal and in phase with the voltage; DC output well regulated over a wide input range", f:["PF > 0.99,  THD < 5%"]},
+    {t:"Example: 3 kW AC-DC converter key waveforms"}]}
  ]}
 ];
 

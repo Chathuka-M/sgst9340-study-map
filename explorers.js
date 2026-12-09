@@ -1,4 +1,4 @@
-// Interactive explorers for Lectures 2, 4, 5-6 and 7.
+// Interactive explorers for Lectures 2-11.
 // Each one is injected under its lecture heading, after app.js has drawn the map.
 (function(){
 const $ = id => document.getElementById(id);
@@ -398,4 +398,157 @@ function flyback(){
     + `CCM ratio only: in DCM the output also depends on R, T and Lp.`;
 }
 wire(["fD","fVi","fN","fVd"], flyback);
+
+/* ---------- Lecture 9: third-harmonic injection and space vectors ---------- */
+mount("l9", `<div class="explorer">
+  <div class="ex-head"><strong>Three-phase modulation explorer</strong><span class="note">Push m above 1 and compare plain SPWM with third-harmonic injection, then see the same reference as a space vector.</span></div>
+  <div class="ex-grid">
+    ${slider("mM","Modulation index m",0.9,0.1,1.3,0.01)}
+    ${slider("mA","Reference angle θ (°)",40,0,359,1)}
+    <label class="fld" for="mMode"><span class="lab"><span>Phase reference</span></span><select id="mMode"><option value="spwm">SPWM (sine only)</option><option value="thi" selected>3H-ZS (sine + 1/6 third harmonic)</option></select></label>
+  </div>
+  <div class="ex-out ex-stats">
+    ${stat("mPk","Peak of phase reference","must stay ≤ 1 (carrier peak)")}
+    ${stat("mLin","Region","linear limit 1.0 / 1.15")}
+    ${stat("mSec","SVM sector","two nearest active vectors")}
+    ${stat("mDel","Dwell fractions","δ1, δ2, δ0 = 1 − δ1 − δ2")}
+  </div>
+  <div class="ex-pair">
+    <svg id="mPlot" class="ex-plot" viewBox="0 0 340 190" role="img" aria-label="Phase reference over one cycle against the carrier limits"></svg>
+    <svg id="mHex" class="ex-plot" viewBox="0 0 220 190" role="img" aria-label="Space-vector hexagon with the reference vector"></svg>
+  </div>
+  <div class="legend"><span><i style="border-color:var(--c9)"></i>phase reference</span><span><i style="border-color:var(--muted)"></i>±1 carrier peak</span></div>
+  <p class="note ex-foot" id="mNote"></p>
+</div>`);
+function mod3(){
+  const m=num("mM"), th=num("mA"), thi=$("mMode").value==="thi";
+  $("mMv").textContent=m.toFixed(2); $("mAv").textContent=th.toFixed(0)+"°";
+  const pts=[]; let pk=0;
+  for(let k=0;k<=180;k++){ const a=2*Math.PI*k/180; const v=m*Math.sin(a) + (thi ? m/6*Math.sin(3*a) : 0); pk=Math.max(pk,Math.abs(v)); pts.push([k*2,v]); }
+  const lim = thi ? 2/Math.sqrt(3) : 1;
+  $("mPk").textContent=fmt(pk,3); $("mLin").textContent = pk<=1.0005 ? "linear" : "overmodulation";
+  plot($("mPlot"),{x0:0,x1:360,y0:-1.4,y1:1.4,xt:[0,90,180,270,360],yt:[-1,0,1],xl:"ωt (°)",yl:"v* / V̂tri",
+    series:[{pts:[[0,1],[360,1]],color:"var(--muted)",w:1.2,dash:"4 3"},{pts:[[0,-1],[360,-1]],color:"var(--muted)",w:1.2,dash:"4 3"},
+            {pts:pts.map(([x,y])=>[x,Math.max(-1,Math.min(1,y))]),color:"var(--c9)",w:2.6},
+            ...(pk>1.0005?[{pts,color:"var(--c9)",w:1,dash:"2 3"}]:[])]});
+  // SVM: phase peak = m·Vdc/2, so normalised vector length k = (√3/2)·m
+  const kv=Math.sqrt(3)/2*m, sec=Math.floor(((th%360)+360)%360/60), tp=(th-sec*60)*Math.PI/180;
+  let d1=kv*Math.sin(Math.PI/3-tp), d2=kv*Math.sin(tp), d0=1-d1-d2;
+  const names=["V100","V110","V010","V011","V001","V101"];
+  $("mSec").textContent=`${sec+1}: ${names[sec]} & ${names[(sec+1)%6]}`;
+  $("mDel").textContent = d0>=0 ? `${fmt(d1,2)}, ${fmt(d2,2)}, ${fmt(d0,2)}` : "δ0 < 0: overmodulation";
+  // hexagon
+  const cx=110, cy=100, R=68, P=a=>[cx+R*Math.cos(a), cy-R*Math.sin(a)];
+  let g=""; const vs=[...Array(6)].map((_,i)=>P(i*Math.PI/3));
+  g+=`<polygon points="${vs.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--muted)" stroke-width="1.2"/>`;
+  g+=`<circle cx="${cx}" cy="${cy}" r="${(R*Math.sqrt(3)/2).toFixed(1)}" fill="none" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1"/>`;
+  vs.forEach((p,i)=>{ const on=i===sec||i===(sec+1)%6; g+=`<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" stroke="${on?'var(--c9)':'var(--line)'}" stroke-width="${on?2:1}"/><text x="${cx+(R+12)*Math.cos(i*Math.PI/3)}" y="${cy-(R+12)*Math.sin(i*Math.PI/3)+4}" text-anchor="middle" class="tl">${names[i]}</text>`; });
+  const a=th*Math.PI/180, rr=R*(Math.sqrt(3)/2)*kv, ex=cx+rr*Math.cos(a), ey=cy-rr*Math.sin(a);
+  g+=`<line x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="var(--fg)" stroke-width="2.4"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="4" fill="var(--fg)"/>`;
+  g+=`<text x="4" y="12" class="tl">dashed: linear limit</text>`;
+  $("mHex").innerHTML=g;
+  $("mNote").innerHTML = (thi
+    ? `Adding a third harmonic of 1/6 the amplitude flattens the top of each phase reference, so its peak is only ${fmt(pk,3)} at m = ${fmt(m,2)}. It stays linear up to m = 2/√3 ≈ 1.15. The third harmonic is zero-sequence, so it cancels in the line-to-line voltage (three-phase only).`
+    : `Plain SPWM clips as soon as m > 1: the reference rises above the carrier, pulses disappear near the peaks and low-order harmonics (5th, 7th, 11th) appear.`)
+    + ` In SVM the same reference has length (√3/2)·m of the inscribed circle; inside the dashed circle δ0 ≥ 0 at every angle, which is the same 1.15 limit.`;
+}
+$("mMode").addEventListener("change", mod3);
+wire(["mM","mA"], mod3);
+
+/* ---------- Lecture 10: PID step response ---------- */
+mount("l10", `<div class="explorer">
+  <div class="ex-head"><strong>PID step-response explorer</strong><span class="note">Plant: three first-order lags, G(s) = 1 / ((s+1)(0.5s+1)(0.2s+1)). Unit step at t = 0.</span></div>
+  <div class="ex-grid">
+    ${slider("pKp","k<sub>p</sub> (proportional)",4,0,16,0.1)}
+    ${slider("pKi","k<sub>i</sub> (integral)",0,0,8,0.1)}
+    ${slider("pKd","k<sub>d</sub> (derivative)",0,0,3,0.05)}
+  </div>
+  <div class="ex-out ex-stats">
+    ${stat("pOs","Overshoot","peak above the set-point")}
+    ${stat("pTr","Rise time","10% → 90%")}
+    ${stat("pTs","Settling time","within 2%")}
+    ${stat("pEss","Steady-state error","P only: 1/(1+kp)")}
+  </div>
+  <svg id="pPlot" class="ex-plot wide" viewBox="0 0 340 190" role="img" aria-label="Closed-loop step response"></svg>
+  <div class="legend"><span><i style="border-color:var(--c10)"></i>output y(t)</span><span><i style="border-color:var(--muted)"></i>set-point</span></div>
+  <p class="note ex-foot" id="pNote"></p>
+</div>`);
+function pid(){
+  const kp=num("pKp"), ki=num("pKi"), kd=num("pKd");
+  $("pKpv").textContent=kp.toFixed(1); $("pKiv").textContent=ki.toFixed(1); $("pKdv").textContent=kd.toFixed(2);
+  const dt=0.002, T=20, N=20; let x1=0,x2=0,x3=0,I=0,df=0,ePrev=1; const pts=[]; let ymax=0, unstable=false;
+  for(let k=0;k*dt<=T;k++){
+    const t=k*dt, e=1-x3;
+    df += dt*N*((e-ePrev)/dt - df); ePrev=e;              // filtered derivative of the error
+    I += e*dt;
+    const u = kp*e + ki*I + kd*(k===0?0:df);
+    x1 += dt*(u-x1)/1; x2 += dt*(x1-x2)/0.5; x3 += dt*(x2-x3)/0.2;
+    if(!isFinite(x3) || Math.abs(x3)>50){ unstable=true; break; }
+    if(k%10===0) pts.push([t,x3]); ymax=Math.max(ymax,x3);
+  }
+  const yf = pts.length ? pts[pts.length-1][1] : NaN;
+  const tail = pts.slice(-150).map(p=>p[1]), swing = Math.max(...tail)-Math.min(...tail);
+  if(swing>0.2) unstable = true;
+  const ref = ki>0 ? 1 : kp/(1+kp);
+  const t10=(pts.find(p=>p[1]>=0.1*ref)||[NaN])[0], t90=(pts.find(p=>p[1]>=0.9*ref)||[NaN])[0];
+  let ts=NaN; for(let i=pts.length-1;i>=0;i--){ if(Math.abs(pts[i][1]-ref)>0.02*Math.abs(ref||1)){ ts=pts[i][0]; break; } }
+  if(unstable){ ["pOs","pTr","pTs"].forEach(id=>$(id).textContent="–"); $("pEss").textContent="unstable"; }
+  else {
+    $("pOs").textContent = ref>0 ? fmt(Math.max(0,(ymax-ref)/ref*100),1)+" %" : "–";
+    $("pTr").textContent = fmt(t90-t10,2)+" s";
+    $("pTs").textContent = ts>=T-0.3 ? "> 20 s" : fmt(ts,2)+" s";
+    $("pEss").textContent = fmt(Math.abs(1-yf)*100,1)+" %";
+  }
+  plot($("pPlot"),{x0:0,x1:T,y0:-0.2,y1:2,xt:[0,5,10,15,20],yt:[0,0.5,1,1.5,2],xl:"t (s)",yl:"y",
+    series:[{pts:[[0,1],[T,1]],color:"var(--muted)",w:1.2,dash:"4 3"},{pts,color:"var(--c10)",w:2.6}]});
+  let msg;
+  if(unstable) msg = "The loop is unstable: the oscillation grows. For this plant, P control alone goes unstable above kp ≈ 12.6 (Routh test). Lower kp or add kd for damping.";
+  else if(ki===0) msg = `P (and D) only: the output settles at kp/(1+kp) = ${fmt(kp/(1+kp),3)}, leaving ${fmt(100/(1+kp),1)}% error. Raising kp shrinks the error but adds overshoot. Add some ki to remove it.`;
+  else msg = "With ki > 0 the integrator keeps acting until the error is exactly zero. Too much ki makes it slow and oscillatory (it has to 'unwind'); kd adds damping and cuts the overshoot but does not change the final value.";
+  $("pNote").textContent = msg;
+}
+wire(["pKp","pKi","pKd"], pid);
+
+/* ---------- Lecture 11: harmonics, THD and power factor ---------- */
+mount("l11", `<div class="explorer">
+  <div class="ex-head"><strong>Harmonics &amp; power-factor explorer</strong><span class="note">Build a distorted line current from its fundamental plus 3rd, 5th and 7th harmonics, then check THD, PF and the IEEE 519 limits.</span></div>
+  <div class="ex-grid">
+    ${slider("hH3","3rd harmonic (% of I1)",30,0,100,1)}
+    ${slider("hH5","5th harmonic (% of I1)",15,0,100,1)}
+    ${slider("hH7","7th harmonic (% of I1)",8,0,100,1)}
+    ${slider("hTh","Displacement angle θ1 (°)",20,-60,60,1)}
+    <label class="fld" for="hSc"><span class="lab"><span>Short-circuit ratio I<sub>sc</sub>/I<sub>L</sub></span></span><select id="hSc"><option value="0">&lt; 20 (weak grid)</option><option value="1" selected>20 – 50</option><option value="2">50 – 100</option><option value="3">100 – 1000</option><option value="4">&gt; 1000 (stiff grid)</option></select></label>
+  </div>
+  <div class="ex-out ex-stats">
+    ${stat("hThd","Current THD","√(Σ In²) / I1")}
+    ${stat("hRms","I<sub>rms</sub> / I<sub>1,rms</sub>","√(1 + THD²)")}
+    ${stat("hPf","Power factor","displacement × distortion")}
+    ${stat("hStd","IEEE 519 (h &lt; 11)","per-harmonic and TDD")}
+  </div>
+  <svg id="hPlot" class="ex-plot wide" viewBox="0 0 340 190" role="img" aria-label="Voltage and distorted current over one cycle"></svg>
+  <div class="legend"><span><i style="border-color:var(--c11)"></i>current i(t)</span><span><i style="border-color:var(--muted)"></i>voltage v(t) (scaled)</span></div>
+  <p class="note ex-foot" id="hNote"></p>
+</div>`);
+const IEEE519 = [{h:4.0,t:5},{h:7.0,t:8},{h:10.0,t:12},{h:12.0,t:15},{h:15.0,t:20}];
+function harm(){
+  const h3=num("hH3")/100, h5=num("hH5")/100, h7=num("hH7")/100, th=num("hTh")*Math.PI/180, lim=IEEE519[+$("hSc").value];
+  $("hH3v").textContent=Math.round(h3*100)+"%"; $("hH5v").textContent=Math.round(h5*100)+"%"; $("hH7v").textContent=Math.round(h7*100)+"%"; $("hThv").textContent=num("hTh")+"°";
+  const thd=Math.sqrt(h3*h3+h5*h5+h7*h7), irr=Math.sqrt(1+thd*thd), pfd=Math.cos(th), pf=pfd/irr;
+  const iP=[], vP=[]; let pk=0;
+  for(let k=0;k<=240;k++){ const a=2*Math.PI*k/240; const i=Math.sin(a-th)+h3*Math.sin(3*(a-th))+h5*Math.sin(5*(a-th))+h7*Math.sin(7*(a-th)); pk=Math.max(pk,Math.abs(i)); iP.push([k*1.5,i]); vP.push([k*1.5,1.0*Math.sin(a)]); }
+  const yl=Math.max(1.5,Math.ceil(pk*2)/2);
+  $("hThd").textContent=fmt(thd*100,1)+" %"; $("hRms").textContent=fmt(irr,3);
+  $("hPf").textContent=fmt(pf,3);
+  const worst=Math.max(h3,h5,h7)*100, okH=worst<=lim.h, okT=thd*100<=lim.t;
+  $("hStd").textContent = (okH&&okT) ? "passes" : "fails";
+  plot($("hPlot"),{x0:0,x1:360,y0:-yl,y1:yl,xt:[0,90,180,270,360],yt:[-yl,0,yl].map(v=>+v.toFixed(1)),xl:"ωt (°)",yl:"per unit of Î1",
+    series:[{pts:vP,color:"var(--muted)",w:1.4,dash:"5 3"},{pts:iP,color:"var(--c11)",w:2.6}]});
+  $("hNote").innerHTML = `True RMS adds every component, whatever its phase, so I<sub>rms</sub> is ${fmt((irr-1)*100,1)}% above the fundamental alone. `
+    + `PF splits into displacement cos θ1 = ${fmt(pfd,3)} and distortion 1/√(1+THD²) = ${fmt(1/irr,3)}. `
+    + `For this grid IEEE 519 allows ${lim.h}% for each harmonic below the 11th and ${lim.t}% TDD (taking I<sub>L</sub> = I1 here). `
+    + (okH&&okT ? "This current is within both limits." : `Largest harmonic ${fmt(worst,0)}%${okH?" is fine":" is over the limit"}, THD ${fmt(thd*100,1)}%${okT?" is fine":" is over the TDD limit"}. Active PFC would bring THD under 5%.`)
+    + ` (Triplen harmonics such as the 3rd are mostly a single-phase and neutral-current issue.)`;
+}
+$("hSc").addEventListener("change", harm);
+wire(["hH3","hH5","hH7","hTh"], harm);
 })();
